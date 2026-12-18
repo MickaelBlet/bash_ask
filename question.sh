@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bashQuestion - interactive multiple-choice prompts for bash (>= 4.2).
+# bash_ask - interactive multiple-choice prompts for bash (>= 4.2).
 #
 #   source question.sh
 #   ask [-m] [-M] [-d DEFAULT]... "Question?" [choice...]
