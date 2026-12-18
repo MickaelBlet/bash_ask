@@ -6,7 +6,7 @@ arrow-key navigation, mouse hover and click, multi-select, plain-text fallback.
 ![demo](docs/demo.gif)
 
 ```bash
-source question.sh
+source ask.sh
 
 if ask "Continue?"; then echo yes; fi          # Yes / No by default
 

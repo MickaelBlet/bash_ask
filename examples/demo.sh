@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Demo of question.sh. Works interactively or with piped input:
+# Demo of ask.sh. Works interactively or with piped input:
 #   ./examples/demo.sh
 #   printf '2\n\n1,3\n' | ./examples/demo.sh
 set -euo pipefail
 
 # shellcheck source-path=SCRIPTDIR/..
-# shellcheck source=question.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../question.sh"
+# shellcheck source=ask.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../ask.sh"
 
 # Yes / No (default). Index 0 = Yes, so `if ask ...` means "yes".
 if ask "Continue?"; then

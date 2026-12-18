@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bash_ask - interactive multiple-choice prompts for bash (>= 4.2).
 #
-#   source question.sh
+#   source ask.sh
 #   ask [-m] [-M] [-d DEFAULT]... "Question?" [choice...]
 #
 # Without choices, the menu offers "Yes" / "No".
@@ -32,7 +32,7 @@
 #   ASK_CONFIRM  label of the multi-select confirm button (default: Confirm)
 
 if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 2) )); then
-    printf 'question.sh: bash >= 4.2 required (found %s)\n' "$BASH_VERSION" >&2
+    printf 'ask.sh: bash >= 4.2 required (found %s)\n' "$BASH_VERSION" >&2
     return 1 2>/dev/null || exit 1
 fi
 
