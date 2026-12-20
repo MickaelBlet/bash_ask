@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Yes / No menu when no choices are given.
 - Keyboard navigation: arrows, `j`/`k`, `Home`/`End`, `PgUp`/`PgDn`, `1`-`9`
   direct selection, `Enter`/`Space` to confirm, `Esc`/`Ctrl-C` to cancel.
-- Mouse support (hover, click, wheel); `-M` / `--no-mouse` disables it.
+- Mouse support (hover with gray background, click, wheel); `-M` / `--no-mouse` disables it.
 - Multi-select with `-m` / `--multi` and a clickable `[ Confirm ]` button.
 - Default choice with `-d` / `--default`, as a 1-based number or a label,
   repeatable in multi mode.
