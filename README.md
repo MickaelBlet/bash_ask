@@ -22,17 +22,27 @@ printf '%s\n' "${ASK_REPLIES[@]}"
 ## Usage
 
 ```
-ask [-m] [-M] [-c COLS] [-r ROWS] [-C] [-d DEFAULT]... "Question?" [choice...]
+ask [OPTION]... "Question?" [choice...]
 ```
 
 | Option | Effect |
 | --- | --- |
-| `-m` | Multi-select (checkboxes) |
-| `-M` | Disable mouse |
-| `-c COLS` | Multi-column layout: number of visible columns |
-| `-r ROWS` | Multi-column layout: max rows per column |
-| `-C` | Compact columns: each column as wide as its longest label |
-| `-d DEFAULT` | Default choice: 1-based number or label. Repeatable with `-m` |
+| `-m`, `--multi` | Multi-select (checkboxes) |
+| `-M`, `--no-mouse` | Disable mouse |
+| `-c COLS`, `--columns COLS` | Multi-column layout: number of visible columns |
+| `-r ROWS`, `--rows ROWS` | Multi-column layout: max rows per column |
+| `-C`, `--compact` | Compact columns: each column as wide as its longest label |
+| `-d DEFAULT`, `--default DEFAULT` | Default choice: 1-based number or label. Repeatable with `-m` |
+| `--` | End of options |
+
+Short options can be bundled (`-mC`) and take their value attached or separate (`-c3`, `-c 3`). Long options take it as `--name=VALUE` or `--name VALUE`, and may be abbreviated to a unique prefix (`--col 3`). `--` is never taken as an option value.
+
+On a usage error, `ask` prints the usage line then the error on stderr and returns 254:
+
+```
+usage: ask [-m] [-M] [-c COLS] [-r ROWS] [-C] [-d DEFAULT]... "Question?" [choice...]
+ask: ambiguous option: '--co' could match: --columns --compact
+```
 
 ### Multi-column
 

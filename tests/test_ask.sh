@@ -35,19 +35,22 @@ check() {
 #   Parameters:
 #     $1 - Text fed on stdin.
 #     $@ - Arguments for `ask`.
-#   Sets: STATUS, OUTPUT (stdout of ask).
+#   Sets: STATUS, OUTPUT (stdout of ask), ERROR (last stderr line of ask).
 run_ask() {
     local input="${1}"
     local output_file
+    local error_file
     shift
     output_file="$(mktemp)"
-    if ask "${@}" < <(printf '%s' "${input}") > "${output_file}" 2> /dev/null; then
+    error_file="$(mktemp)"
+    if ask "${@}" < <(printf '%s' "${input}") > "${output_file}" 2> "${error_file}"; then
         STATUS=0
     else
         STATUS=${?}
     fi
     OUTPUT="$(cat "${output_file}")"
-    rm -f "${output_file}"
+    ERROR="$(tail -n 1 "${error_file}")"
+    rm -f "${output_file}" "${error_file}"
     return 0
 }
 
@@ -104,22 +107,57 @@ test_multi() {
     return 0
 }
 
+test_long_options() {
+    run_ask $'\n' --multi --default Zsh --default=3 "Shells?" Bash Zsh Fish
+    check "long multi defaults" "Zsh, Fish" "${ASK_REPLY}"
+    run_ask $'2\n' --no-mouse --compact --columns=2 --rows 1 "Shells?" Bash Zsh Fish
+    check "long layout" "1 Zsh" "${STATUS} ${OUTPUT}"
+    run_ask $'\n' --default= "Q?" "" A
+    check "long empty value" "0 " "${STATUS} ${OUTPUT}"
+    run_ask $'\n' --mul --def=2 "Shells?" Bash Zsh Fish
+    check "long abbreviations" "Zsh" "${ASK_REPLY}"
+    run_ask $'2\n' --row=1 --col 2 "Shells?" Bash Zsh Fish
+    check "long abbreviated layout" "1 Zsh" "${STATUS} ${OUTPUT}"
+    run_ask '' --co 2 "Q?"
+    check "long ambiguous option" \
+        "254 ask: ambiguous option: '--co' could match: --columns --compact" \
+        "${STATUS} ${ERROR}"
+    run_ask '' --bogus "Q?"
+    check "long invalid option" "254 ask: invalid option -- '--bogus'" "${STATUS} ${ERROR}"
+    run_ask '' --multi=1 "Q?"
+    check "long unexpected argument" \
+        "254 ask: option '--multi' doesn't take an argument" "${STATUS} ${ERROR}"
+    run_ask '' --columns
+    check "long missing argument" \
+        "254 ask: option '--columns' requires an argument" "${STATUS} ${ERROR}"
+    run_ask '' --default -- "Q?"
+    check "long double dash value" \
+        "254 ask: option '--default' requires an argument" "${STATUS} ${ERROR}"
+    run_ask '' --rows=0 "Q?"
+    check "long non-positive integer" \
+        "254 ask: option '--rows' expects a positive integer" "${STATUS} ${ERROR}"
+    return 0
+}
+
 test_usage() {
     run_ask '' -x "Q?"
-    check "invalid option" "254" "${STATUS}"
+    check "invalid option" "254 ask: invalid option -- '-x'" "${STATUS} ${ERROR}"
     run_ask '' -c
-    check "missing argument" "254" "${STATUS}"
+    check "missing argument" "254 ask: option '-c' requires an argument" "${STATUS} ${ERROR}"
+    run_ask '' -d -- "Q?"
+    check "double dash value" "254 ask: option '-d' requires an argument" "${STATUS} ${ERROR}"
     run_ask '' -c 0 "Q?"
-    check "non-positive integer" "254" "${STATUS}"
+    check "non-positive integer" \
+        "254 ask: option '-c' expects a positive integer" "${STATUS} ${ERROR}"
     run_ask ''
-    check "no question" "254" "${STATUS}"
+    check "no question" "254 ask: missing question" "${STATUS} ${ERROR}"
     local -a many=()
     local i
     for (( i = 0; i < 255; i++ )); do
         many+=("item${i}")
     done
     run_ask '' "Q?" "${many[@]}"
-    check "too many choices" "254" "${STATUS}"
+    check "too many choices" "254 ask: too many choices (max 254)" "${STATUS} ${ERROR}"
     run_ask $'1\n' -- "-dash?" A B
     check "double dash" "0 A" "${STATUS} ${OUTPUT}"
     return 0
@@ -129,6 +167,7 @@ main() {
     test_yes_no
     test_single
     test_multi
+    test_long_options
     test_usage
     printf 'bash %s: %d passed, %d failed\n' "${BASH_VERSION}" "${PASSED}" "${FAILED}"
     if [[ ${FAILED} -ne 0 ]]; then

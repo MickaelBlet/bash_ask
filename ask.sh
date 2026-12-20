@@ -2,29 +2,37 @@
 # bash_ask - interactive multiple-choice prompts for bash (>= 4.2).
 #
 #   source ask.sh
-#   ask [-m] [-M] [-c COLS] [-r ROWS] [-C] [-d DEFAULT]... "Question?" [choice...]
+#   ask [OPTION]... "Question?" [choice...]
 #
 # Without choices, the menu offers "Yes" / "No".
 #
 # Options:
-#   -m          multi-select (Space toggles, Enter or the clickable
-#               [ Confirm ] button confirms)
-#   -M          disable mouse support
-#   -c COLS     multi-column layout: number of visible columns
-#   -r ROWS     multi-column layout: max rows per column
-#               Items fill columns top to bottom, then left to right.
-#               With -c only, rows = ceil(n / COLS); with -r only, all
-#               columns are shown; with both, extra columns scroll
-#               horizontally. Rows are capped by the terminal height.
-#   -C          compact columns (with -c/-r): each column is as wide as
-#               its longest label instead of an equal share of the
-#               terminal width
-#   -d DEFAULT  default choice: 1-based number or exact label
-#               (repeatable with -m to pre-check several choices)
+#   -m, --multi           multi-select (Space toggles, Enter or the
+#                         clickable [ Confirm ] button confirms)
+#   -M, --no-mouse        disable mouse support
+#   -c, --columns COLS    multi-column layout: number of visible columns
+#   -r, --rows ROWS       multi-column layout: max rows per column
+#                         Items fill columns top to bottom, then left to
+#                         right. With -c only, rows = ceil(n / COLS); with
+#                         -r only, all columns are shown; with both, extra
+#                         columns scroll horizontally. Rows are capped by
+#                         the terminal height.
+#   -C, --compact         compact columns (with -c/-r): each column is as
+#                         wide as its longest label instead of an equal
+#                         share of the terminal width
+#   -d, --default DEFAULT default choice: 1-based number or exact label
+#                         (repeatable with -m to pre-check several choices)
+#   --                    end of options
+#
+# Short options can be bundled (-mC) and take their value attached or
+# separate (-c3, -c 3); long options take it as --name=VALUE or
+# --name VALUE, and may be abbreviated to a unique prefix (--col).
+# `--` is never taken as an option value.
 #
 # Results:
 #   return code   index of the chosen item (0-based) in single mode,
 #                 0 in multi mode, 255 if cancelled, 254 on usage error
+#                 (usage line, then "ask: MESSAGE", printed on stderr)
 #   ASK_INDEX     chosen index (single mode, -1 if cancelled)
 #   ASK_REPLY     chosen label (multi mode: labels joined with ", ")
 #   ASK_INDEXES   array of checked indexes (multi mode)
@@ -77,60 +85,84 @@ ask() {
     local compact=0
     local flag=''
     local flags=''
+    local option_name=''
+    local option_value=''
+    local has_value=0
     local found=-1
     local -a defaults=()
 
-    # Option parsing (bundled flags, -cN or -c N, `--` ends options).
+    # Option parsing: bundled short flags (-mC), -cN or -c N,
+    # --name, --name=VALUE or --name VALUE (unique prefixes accepted);
+    # `--` ends options and is never taken as an option value.
     while [[ ${1-} == -?* ]]; do
         if [[ ${1} == -- ]]; then
             shift
             break
+        fi
+        if [[ ${1} == --* ]]; then
+            option_name=${1#--}
+            option_value=''
+            has_value=0
+            if [[ ${option_name} == *=* ]]; then
+                option_value=${option_name#*=}
+                option_name=${option_name%%=*}
+                has_value=1
+            fi
+            shift
+            if ! __ask_long_option "${option_name}"; then
+                return 254
+            fi
+            if [[ ${flag} == [cdr] ]]; then
+                if [[ ${has_value} -eq 0 ]]; then
+                    if [[ ${#} -eq 0 || ${1} == -- ]]; then
+                        __ask_error "option '--${option_name}' requires an argument"
+                        return 254
+                    fi
+                    option_value=${1}
+                    shift
+                fi
+            elif [[ ${has_value} -eq 1 ]]; then
+                __ask_error "option '--${option_name}' doesn't take an argument"
+                return 254
+            fi
+            if ! __ask_option "${flag}" "${option_value}" "--${option_name}"; then
+                return 254
+            fi
+            continue
         fi
         flags=${1:1}
         shift
         while [[ -n ${flags} ]]; do
             flag=${flags:0:1}
             flags=${flags:1}
+            option_value=''
             case ${flag} in
-                m)
-                    multi=1
-                    ;;
-                M)
-                    mouse=0
-                    ;;
-                C)
-                    compact=1
+                m|M|C)
                     ;;
                 c|r|d)
                     if [[ -z ${flags} ]]; then
-                        if [[ ${#} -eq 0 ]]; then
-                            printf 'ask: option -%s requires an argument\n' "${flag}" >&2
+                        if [[ ${#} -eq 0 || ${1} == -- ]]; then
+                            __ask_error "option '-${flag}' requires an argument"
                             return 254
                         fi
                         flags=${1}
                         shift
                     fi
-                    if [[ ${flag} == d ]]; then
-                        defaults+=("${flags}")
-                    elif [[ ! ${flags} =~ ^[1-9][0-9]*$ ]]; then
-                        printf 'ask: option -%s expects a positive integer\n' "${flag}" >&2
-                        return 254
-                    elif [[ ${flag} == c ]]; then
-                        requested_columns=${flags}
-                    else
-                        requested_rows=${flags}
-                    fi
+                    option_value=${flags}
                     flags=''
                     ;;
                 *)
-                    printf 'ask: invalid option -%s\n' "${flag}" >&2
+                    __ask_error "invalid option -- '-${flag}'"
                     return 254
                     ;;
             esac
+            if ! __ask_option "${flag}" "${option_value}" "-${flag}"; then
+                return 254
+            fi
         done
     done
     if [[ ${#} -eq 0 ]]; then
-        printf 'usage: ask [-m] [-M] [-c COLS] [-r ROWS] [-C] [-d DEFAULT]... "Question?" [choice...]\n' >&2
+        __ask_error "missing question"
         return 254
     fi
 
@@ -144,7 +176,7 @@ ask() {
     fi
     local count=${#items[@]}
     if [[ ${count} -gt 254 ]]; then
-        printf 'ask: too many choices (max 254)\n' >&2
+        __ask_error "too many choices (max 254)"
         return 254
     fi
 
@@ -202,6 +234,95 @@ ask() {
         printf '%s\n' "${ASK_REPLY}"
     fi
     return "${cursor}"
+}
+
+# Print the usage line, then an error message, on stderr.
+#   Parameters:
+#     $1 - The error message.
+__ask_error() {
+    printf 'usage: ask [-m] [-M] [-c COLS] [-r ROWS] [-C] [-d DEFAULT]... "Question?" [choice...]\n' >&2
+    printf 'ask: %s\n' "${1}" >&2
+    return 0
+}
+
+# Resolve a long option name, exact or abbreviated to a unique prefix.
+#   Parameters:
+#     $1 - The option name, without the leading `--`.
+#   Returns: 1 if unknown or ambiguous (message printed on stderr).
+#   Sets (caller scope):
+#     flag        - matching short option letter.
+#     option_name - full long option name.
+__ask_long_option() {
+    local wanted=${1}
+    local entry
+    local candidates=''
+    local -a matches=()
+    local -a long_options=(multi:m no-mouse:M columns:c rows:r compact:C default:d)
+    if [[ -n ${wanted} ]]; then
+        for entry in "${long_options[@]}"; do
+            if [[ ${entry%%:*} == "${wanted}" ]]; then
+                matches=("${entry}")
+                break
+            fi
+            if [[ ${entry%%:*} == "${wanted}"* ]]; then
+                matches+=("${entry}")
+            fi
+        done
+    fi
+    if [[ ${#matches[@]} -eq 0 ]]; then
+        __ask_error "invalid option -- '--${wanted}'"
+        return 1
+    fi
+    if [[ ${#matches[@]} -gt 1 ]]; then
+        for entry in "${matches[@]}"; do
+            candidates+=" --${entry%%:*}"
+        done
+        __ask_error "ambiguous option: '--${wanted}' could match:${candidates}"
+        return 1
+    fi
+    option_name=${matches[0]%%:*}
+    flag=${matches[0]#*:}
+    return 0
+}
+
+# Apply one option, identified by its short letter.
+#   Parameters:
+#     $1 - Option letter (m, M, C, c, r or d).
+#     $2 - Option value (ignored for m, M and C).
+#     $3 - Option name as given, for error messages.
+#   Returns: 1 on invalid value (message printed on stderr).
+#   Sets (caller scope):
+#     multi, mouse, compact, requested_columns, requested_rows, defaults
+__ask_option() {
+    local flag=${1}
+    local value=${2}
+    local name=${3}
+    case ${flag} in
+        m)
+            multi=1
+            ;;
+        M)
+            mouse=0
+            ;;
+        C)
+            compact=1
+            ;;
+        d)
+            defaults+=("${value}")
+            ;;
+        c|r)
+            if [[ ! ${value} =~ ^[1-9][0-9]*$ ]]; then
+                __ask_error "option '${name}' expects a positive integer"
+                return 1
+            fi
+            if [[ ${flag} == c ]]; then
+                requested_columns=${value}
+            else
+                requested_rows=${value}
+            fi
+            ;;
+    esac
+    return 0
 }
 
 # Find a choice given as 1-based number or label (case-insensitive).
