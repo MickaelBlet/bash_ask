@@ -87,9 +87,15 @@ def main():
             if not chunk:
                 break
             # Answer cursor position reports (no real terminal behind us).
-            if b"\x1b[6n" in chunk:
+            # The size query moves to the far corner first: report the
+            # bottom-right cell so ask sees the real terminal size.
+            size_query = b"\x1b[9999;9999H\x1b[6n"
+            for _ in range(chunk.count(size_query)):
+                os.write(fd, f"\x1b[{rows};{cols}R".encode())
+            chunk = chunk.replace(size_query, b"\x1b[9999;9999H")
+            for _ in range(chunk.count(b"\x1b[6n")):
                 os.write(fd, b"\x1b[1;1R")
-                chunk = chunk.replace(b"\x1b[6n", b"")
+            chunk = chunk.replace(b"\x1b[6n", b"")
             decoder_buffer += chunk
             try:
                 text = decoder_buffer.decode("utf-8")

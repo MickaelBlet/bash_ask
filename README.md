@@ -3,7 +3,9 @@
 Interactive multiple-choice prompts for bash (>= 4.2), in the style of Claude Code menus:
 arrow-key navigation, mouse hover and click, multi-select, plain-text fallback.
 
-![demo](docs/demo.gif)
+<p align="center">
+  <img src="docs/demo.gif" >
+</p>
 
 ```bash
 source ask.sh
