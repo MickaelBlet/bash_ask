@@ -94,31 +94,31 @@ ask() {
     # Option parsing: bundled short flags (-mC), -cN or -c N,
     # --name, --name=VALUE or --name VALUE (unique prefixes accepted);
     # `--` ends options and is never taken as an option value.
-    while [[ ${1-} == -?* ]]; do
-        if [[ ${1} == -- ]]; then
+    while [[ "${1-}" == -?* ]]; do
+        if [[ "${1}" == "--" ]]; then
             shift
             break
         fi
-        if [[ ${1} == --* ]]; then
-            option_name=${1#--}
+        if [[ "${1}" == --* ]]; then
+            option_name="${1#--}"
             option_value=''
             has_value=0
-            if [[ ${option_name} == *=* ]]; then
-                option_value=${option_name#*=}
-                option_name=${option_name%%=*}
+            if [[ "${option_name}" == *=* ]]; then
+                option_value="${option_name#*=}"
+                option_name="${option_name%%=*}"
                 has_value=1
             fi
             shift
             if ! __ask_long_option "${option_name}"; then
                 return 254
             fi
-            if [[ ${flag} == [cdr] ]]; then
+            if [[ "${flag}" == [cdr] ]]; then
                 if [[ ${has_value} -eq 0 ]]; then
-                    if [[ ${#} -eq 0 || ${1} == -- ]]; then
+                    if [[ ${#} -eq 0 || "${1}" == "--" ]]; then
                         __ask_error "option '--${option_name}' requires an argument"
                         return 254
                     fi
-                    option_value=${1}
+                    option_value="${1}"
                     shift
                 fi
             elif [[ ${has_value} -eq 1 ]]; then
@@ -130,25 +130,25 @@ ask() {
             fi
             continue
         fi
-        flags=${1:1}
+        flags="${1:1}"
         shift
-        while [[ -n ${flags} ]]; do
-            flag=${flags:0:1}
-            flags=${flags:1}
+        while [[ -n "${flags}" ]]; do
+            flag="${flags:0:1}"
+            flags="${flags:1}"
             option_value=''
-            case ${flag} in
+            case "${flag}" in
                 m|M|C)
                     ;;
                 c|r|d)
-                    if [[ -z ${flags} ]]; then
-                        if [[ ${#} -eq 0 || ${1} == -- ]]; then
+                    if [[ -z "${flags}" ]]; then
+                        if [[ ${#} -eq 0 || "${1}" == "--" ]]; then
                             __ask_error "option '-${flag}' requires an argument"
                             return 254
                         fi
-                        flags=${1}
+                        flags="${1}"
                         shift
                     fi
-                    option_value=${flags}
+                    option_value="${flags}"
                     flags=''
                     ;;
                 *)
@@ -166,7 +166,7 @@ ask() {
         return 254
     fi
 
-    local prompt=${1}
+    local prompt="${1}"
     shift
     local yes_no=0
     local -a items=("${@}")
@@ -229,7 +229,7 @@ ask() {
     fi
     # shellcheck disable=SC2034
     ASK_INDEX=${cursor}
-    ASK_REPLY=${items[cursor]}
+    ASK_REPLY="${items[cursor]}"
     if [[ ! -t 1 ]]; then
         printf '%s\n' "${ASK_REPLY}"
     fi
@@ -253,18 +253,18 @@ __ask_error() {
 #     flag        - matching short option letter.
 #     option_name - full long option name.
 __ask_long_option() {
-    local wanted=${1}
+    local wanted="${1}"
     local entry
     local candidates=''
     local -a matches=()
     local -a long_options=(multi:m no-mouse:M columns:c rows:r compact:C default:d)
-    if [[ -n ${wanted} ]]; then
+    if [[ -n "${wanted}" ]]; then
         for entry in "${long_options[@]}"; do
-            if [[ ${entry%%:*} == "${wanted}" ]]; then
+            if [[ "${entry%%:*}" == "${wanted}" ]]; then
                 matches=("${entry}")
                 break
             fi
-            if [[ ${entry%%:*} == "${wanted}"* ]]; then
+            if [[ "${entry%%:*}" == "${wanted}"* ]]; then
                 matches+=("${entry}")
             fi
         done
@@ -280,8 +280,8 @@ __ask_long_option() {
         __ask_error "ambiguous option: '--${wanted}' could match:${candidates}"
         return 1
     fi
-    option_name=${matches[0]%%:*}
-    flag=${matches[0]#*:}
+    option_name="${matches[0]%%:*}"
+    flag="${matches[0]#*:}"
     return 0
 }
 
@@ -294,10 +294,10 @@ __ask_long_option() {
 #   Sets (caller scope):
 #     multi, mouse, compact, requested_columns, requested_rows, defaults
 __ask_option() {
-    local flag=${1}
-    local value=${2}
-    local name=${3}
-    case ${flag} in
+    local flag="${1}"
+    local value="${2}"
+    local name="${3}"
+    case "${flag}" in
         m)
             multi=1
             ;;
@@ -311,11 +311,11 @@ __ask_option() {
             defaults+=("${value}")
             ;;
         c|r)
-            if [[ ! ${value} =~ ^[1-9][0-9]*$ ]]; then
+            if [[ ! "${value}" =~ ^[1-9][0-9]*$ ]]; then
                 __ask_error "option '${name}' expects a positive integer"
                 return 1
             fi
-            if [[ ${flag} == c ]]; then
+            if [[ "${flag}" == "c" ]]; then
                 requested_columns=${value}
             else
                 requested_rows=${value}
@@ -331,12 +331,12 @@ __ask_option() {
 #   Sets (caller scope):
 #     found - index in `items`, or -1.
 __ask_find() {
-    local wanted=${1,,}
+    local wanted="${1,,}"
     local number
     local j
     found=-1
     # Bounded length: avoids arithmetic overflow; 10# avoids octal parsing.
-    if [[ ${wanted} =~ ^[0-9]{1,9}$ ]]; then
+    if [[ "${wanted}" =~ ^[0-9]{1,9}$ ]]; then
         number=$(( 10#${wanted} ))
         if [[ ${number} -ge 1 && ${number} -le ${count} ]]; then
             found=$(( number - 1 ))
@@ -344,7 +344,7 @@ __ask_find() {
         fi
     fi
     for (( j = 0; j < count; j++ )); do
-        if [[ ${items[j],,} == "${wanted}" ]]; then
+        if [[ "${items[j],,}" == "${wanted}" ]]; then
             found=${j}
             return 0
         fi
@@ -359,7 +359,7 @@ __ask_find() {
 __ask_save_traps() {
     local signal
     for signal in EXIT WINCH INT; do
-        old_traps[${signal}]=$(trap -p "${signal}")
+        old_traps[${signal}]="$(trap -p "${signal}")"
     done
     return 0
 }
@@ -371,14 +371,14 @@ __ask_restore_traps() {
     local signal
     local action
     for signal in EXIT WINCH INT; do
-        action=${old_traps[${signal}]-}
-        if [[ -z ${action} ]]; then
+        action="${old_traps[${signal}]-}"
+        if [[ -z "${action}" ]]; then
             trap - "${signal}"
             continue
         fi
-        action=${action#"trap -- '"}
-        action=${action%\' *}
-        action=${action//"'\\''"/"'"}
+        action="${action#"trap -- '"}"
+        action="${action%\' *}"
+        action="${action//"'\\''"/"'"}"
         trap -- "${action}" "${signal}"
     done
     return 0
@@ -386,15 +386,22 @@ __ask_restore_traps() {
 
 # Set the style escape sequences (caller scope `style`), honoring NO_COLOR.
 __ask_style() {
-    if [[ -z ${NO_COLOR-} ]]; then
+    if [[ -z "${NO_COLOR-}" ]]; then
         style=(
             [reset]=$'\e[0m' [bold]=$'\e[1m' [dim]=$'\e[2m' [selected]=$'\e[1;36m'
             [ok]=$'\e[32m' [answer]=$'\e[36m' [button]=$'\e[1;32m' [hover]=$'\e[1;7;32m'
+            [row_hover]=''
         )
+        # Gray background under the mouse, when the terminal has colors.
+        if [[ -n "${COLORTERM-}" || "${TERM-}" == *256color* || "${TERM-}" == *direct* ]]; then
+            style[row_hover]=$'\e[48;5;238m'
+        elif [[ "${TERM-}" != @(dumb|linux|vt*|) ]]; then
+            style[row_hover]=$'\e[100m'
+        fi
     else
         style=(
             [reset]='' [bold]='' [dim]='' [selected]=''
-            [ok]='' [answer]='' [button]='' [hover]=$'\e[7m'
+            [ok]='' [answer]='' [button]='' [hover]=$'\e[7m' [row_hover]=''
         )
     fi
     return 0
@@ -442,9 +449,9 @@ __ask_plain() {
         if [[ ! -t 0 ]]; then
             printf '%s\n' "${line}" >&2
         fi
-        line=${line#"${line%%[![:space:]]*}"}
-        line=${line%"${line##*[![:space:]]}"}
-        if [[ -z ${line} ]]; then
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        if [[ -z "${line}" ]]; then
             status=0
             return 0
         fi
@@ -474,13 +481,14 @@ __ask_plain() {
         else
             i=-1
             if [[ ${yes_no} -eq 1 ]]; then
-                case ${line,,} in
+                case "${line,,}" in
                     y|yes|o|oui)
                         i=0
                         ;;
                     n|no|non)
                         i=1
                         ;;
+                    *);;
                 esac
             fi
             if [[ ${i} -lt 0 ]]; then
@@ -527,6 +535,8 @@ __ask_tui() {
     local on_button=0
     local button_hover=0
     local previous_hover=0
+    local hover_item=-1
+    local previous_hover_item=-1
     local key=''
     local mouse_button=0
     local mouse_x=0
@@ -573,12 +583,17 @@ __ask_tui() {
         redraw=1
         previous=${cursor}
         previous_hover=${button_hover}
+        previous_hover_item=${hover_item}
 
         __ask_readkey
         if [[ ${__ASK[interrupted]} -eq 1 ]]; then
             key=cancel
         fi
-        case ${key} in
+        # Keyboard navigation hides the mouse highlight until the next move.
+        if [[ "${key}" != "mouse" ]]; then
+            hover_item=-1
+        fi
+        case "${key}" in
             up)
                 cursor=$(( (cursor - 1 + count) % count ))
                 ;;
@@ -606,7 +621,7 @@ __ask_tui() {
                 if [[ ${grid} -eq 1 ]]; then
                     step=$(( grid_rows * grid_columns ))
                 fi
-                if [[ ${key} == pgup ]]; then
+                if [[ "${key}" == "pgup" ]]; then
                     cursor=$(( cursor - step < 0 ? 0 : cursor - step ))
                 else
                     cursor=$(( cursor + step >= count ? count - 1 : cursor + step ))
@@ -666,7 +681,8 @@ __ask_tui() {
 }
 
 # Handle one mouse event (SGR 1006 report).
-#   Sets (caller scope): cursor, checked, status, pressed, button_hover, redraw.
+#   Sets (caller scope): cursor, checked, status, pressed, button_hover,
+#   hover_item, redraw.
 __ask_mouse() {
     index=-1
     mouse_row=$(( mouse_y - menu_top - 1 ))
@@ -693,17 +709,23 @@ __ask_mouse() {
     button=$(( mouse_button & ~28 ))
     if [[ ${button} -eq 64 ]]; then
         cursor=$(( cursor > 0 ? cursor - 1 : 0 ))
+        # The window may scroll: the item under the mouse is unknown.
+        hover_item=-1
     elif [[ ${button} -eq 65 ]]; then
         cursor=$(( cursor < count - 1 ? cursor + 1 : count - 1 ))
+        hover_item=-1
     elif [[ ${button} -ge 32 ]]; then
+        hover_item=${index}
         if [[ ${index} -ge 0 ]]; then
             cursor=${index}
         fi
-        if [[ ${cursor} -eq ${previous} && ${button_hover} -eq ${previous_hover} ]]; then
+        if [[ ${cursor} -eq ${previous} && ${button_hover} -eq ${previous_hover}
+              && ${hover_item} -eq ${previous_hover_item} ]]; then
             redraw=0
         fi
     elif [[ ${button} -eq 0 ]]; then
-        if [[ ${mouse_type} == M ]]; then
+        hover_item=${index}
+        if [[ "${mouse_type}" == "M" ]]; then
             pressed=${index}
             if [[ ${on_button} -eq 1 ]]; then
                 pressed=-2
@@ -782,14 +804,14 @@ __ask_size() {
     # the saved position: no `stty size` subshell.
     printf '\e[9999;9999H\e[6n\e8' >&2
     __ask_read_report
-    if [[ ${report_row} =~ ^[0-9]+$ && ${report_column} =~ ^[0-9]+$ ]]; then
+    if [[ "${report_row}" =~ ^[0-9]+$ && "${report_column}" =~ ^[0-9]+$ ]]; then
         term_rows=${report_row}
         term_columns=${report_column}
     else
-        if [[ ${LINES-} =~ ^[0-9]+$ ]]; then
+        if [[ "${LINES-}" =~ ^[0-9]+$ ]]; then
             term_rows=${LINES}
         fi
-        if [[ ${COLUMNS-} =~ ^[0-9]+$ ]]; then
+        if [[ "${COLUMNS-}" =~ ^[0-9]+$ ]]; then
             term_columns=${COLUMNS}
         fi
     fi
@@ -854,7 +876,7 @@ __ask_locate() {
     local report_column=''
     printf '\e8\e[6n' >&2
     __ask_read_report
-    if [[ ${report_row} =~ ^[0-9]+$ ]]; then
+    if [[ "${report_row}" =~ ^[0-9]+$ ]]; then
         menu_top=${report_row}
     elif [[ ${mouse} -eq 1 ]]; then
         mouse=0
@@ -915,6 +937,25 @@ __ask_column_widths() {
     return 0
 }
 
+# Style of the item at index ${1}: cursor and/or mouse hover.
+#   Sets (caller scope): marker ('❯ ' at the cursor, else two spaces),
+#   background (gray under the mouse, else empty), item_style (escape
+#   sequences to print before the marker).
+__ask_marker() {
+    marker='  '
+    background=''
+    item_style=''
+    if [[ ${1} -eq ${cursor} ]]; then
+        marker='❯ '
+        item_style="${style[selected]}"
+    fi
+    if [[ ${1} -eq ${hover_item} ]]; then
+        background="${style[row_hover]}"
+        item_style+="${background}"
+    fi
+    return 0
+}
+
 # Draw the whole menu in a single write.
 __ask_draw() {
     local buffer=''
@@ -927,6 +968,9 @@ __ask_draw() {
     local button_text=''
     local line=''
     local padding=''
+    local marker=''
+    local background=''
+    local item_style=''
     local cursor_column=0
     # Keep the cursor visible in the window.
     if [[ ${cursor} -lt ${offset} ]]; then
@@ -966,15 +1010,15 @@ __ask_draw() {
                     break
                 fi
                 __ask_label "${index}"
-                label=${label:0:column_widths[j]-3}
-                if [[ ${index} -eq ${cursor} ]]; then
-                    line+="${style[selected]}❯ ${label}${style[reset]}"
-                else
-                    line+="  ${label}"
-                fi
-                if [[ ${j} -lt $(( grid_columns - 1 )) ]]; then
+                label="${label:0:column_widths[j]-3}"
+                __ask_marker "${index}"
+                padding=''
+                if [[ ${j} -lt $(( grid_columns - 1 )) || -n "${background}" ]]; then
                     printf -v padding '%*s' "$(( column_widths[j] - 2 - ${#label} ))" ''
-                    line+=${padding}
+                fi
+                line+="${item_style}${marker}${label}${padding}"
+                if [[ -n "${item_style}" ]]; then
+                    line+="${style[reset]}"
                 fi
             done
             buffer+=$'\n\e[2K'"${line}"
@@ -983,17 +1027,21 @@ __ask_draw() {
         for (( i = 0; i < visible; i++ )); do
             index=$(( offset + i ))
             __ask_label "${index}"
-            label=${label:0:term_columns-3}
-            if [[ ${index} -eq ${cursor} ]]; then
-                buffer+=$'\n\e[2K'"${style[selected]}❯ ${label}${style[reset]}"
-            else
-                buffer+=$'\n\e[2K'"  ${label}"
+            label="${label:0:term_columns-3}"
+            __ask_marker "${index}"
+            buffer+=$'\n\e[2K'"${item_style}${marker}${label}"
+            if [[ -n "${background}" ]]; then
+                # Extend the background to the end of the line.
+                buffer+=$'\e[K'
+            fi
+            if [[ -n "${item_style}" ]]; then
+                buffer+="${style[reset]}"
             fi
         done
     fi
 
-    if [[ -n ${ASK_HINT-} ]]; then
-        hint=${ASK_HINT}
+    if [[ -n "${ASK_HINT-}" ]]; then
+        hint="${ASK_HINT}"
     else
         if [[ ${grid} -eq 1 ]]; then
             hint='↑/↓/←/→'
@@ -1013,7 +1061,7 @@ __ask_draw() {
     elif [[ ${count} -gt ${visible} ]]; then
         position=" · $(( cursor + 1 ))/${count}"
     fi
-    hint+=${position}
+    hint+="${position}"
     buffer+=$'\n\e[2K'
     if [[ ${multi} -eq 1 ]]; then
         button_text="[ ${ASK_CONFIRM:-Confirm} ]"
@@ -1054,24 +1102,24 @@ __ask_readkey() {
             return 0
         fi
     done
-    case ${char} in
+    case "${char}" in
         $'\e')
             if ! IFS= read -rsn1 -t 0.05 char; then
                 key=esc
                 return 0
             fi
-            if [[ ${char} != '[' && ${char} != 'O' ]]; then
+            if [[ "${char}" != "[" && "${char}" != "O" ]]; then
                 key=none    # Alt+key: ignored
                 return 0
             fi
-            sequence=${char}
+            sequence="${char}"
             while IFS= read -rsn1 -t 0.05 char; do
-                sequence+=${char}
-                if [[ ${char} == [[:alpha:]~] ]]; then
+                sequence+="${char}"
+                if [[ "${char}" == [[:alpha:]~] ]]; then
                     break
                 fi
             done
-            case ${sequence} in
+            case "${sequence}" in
                 '[A'|'OA')
                     key=up
                     ;;
@@ -1097,13 +1145,13 @@ __ask_readkey() {
                     key=pgdn
                     ;;
                 '[<'*[Mm])
-                    mouse_type=${sequence: -1}
-                    body=${sequence:2:${#sequence}-3}
-                    mouse_button=${body%%;*}
-                    rest=${body#*;}
-                    mouse_x=${rest%%;*}
-                    mouse_y=${rest#*;}
-                    if [[ ${mouse_button}${mouse_x}${mouse_y} =~ ^[0-9]+$ ]]; then
+                    mouse_type="${sequence: -1}"
+                    body="${sequence:2:${#sequence}-3}"
+                    mouse_button="${body%%;*}"
+                    rest="${body#*;}"
+                    mouse_x="${rest%%;*}"
+                    mouse_y="${rest#*;}"
+                    if [[ "${mouse_button}${mouse_x}${mouse_y}" =~ ^[0-9]+$ ]]; then
                         key=mouse
                     else
                         key=none
@@ -1133,7 +1181,7 @@ __ask_readkey() {
             key=right
             ;;
         [1-9])
-            key=${char}
+            key="${char}"
             ;;
         $'\x03'|$'\x04')
             key=cancel

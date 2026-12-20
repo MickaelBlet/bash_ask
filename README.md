@@ -82,7 +82,7 @@ Under `set -e`, use `if ask ...` or `ask ... || true`: any choice other than the
 - `1`-`9`: select directly (toggle in multi mode)
 - `Enter`: confirm; `Space`: toggle (multi) or confirm
 - `Esc`, `Ctrl-C`: cancel
-- Mouse: hover highlights, click confirms (toggles in multi mode), wheel moves
+- Mouse: hover highlights (gray background when the terminal has colors), click confirms (toggles in multi mode), wheel moves
 - Multi mode: a clickable `[ Confirm ]` button under the list validates the selection
 
 Long lists scroll inside the terminal height. Once confirmed, the menu is replaced by a one-line summary.
