@@ -22,14 +22,34 @@ printf '%s\n' "${ASK_REPLIES[@]}"
 ## Usage
 
 ```
-ask [-m] [-M] [-d DEFAULT]... "Question?" [choice...]
+ask [-m] [-M] [-c COLS] [-r ROWS] [-C] [-d DEFAULT]... "Question?" [choice...]
 ```
 
 | Option | Effect |
 | --- | --- |
 | `-m` | Multi-select (checkboxes) |
 | `-M` | Disable mouse |
+| `-c COLS` | Multi-column layout: number of visible columns |
+| `-r ROWS` | Multi-column layout: max rows per column |
+| `-C` | Compact columns: each column as wide as its longest label |
 | `-d DEFAULT` | Default choice: 1-based number or label. Repeatable with `-m` |
+
+### Multi-column
+
+Items fill columns top to bottom, then left to right.
+
+- `-c COLS` only: rows = ceil(n / COLS)
+- `-r ROWS` only: as many columns as needed, all shown
+- both: `COLS` columns visible, extra columns scroll horizontally
+- `-C`: columns shrink to their longest label instead of sharing the terminal width equally
+
+Rows are capped by the terminal height (extra columns scroll). Non-interactive fallback stays a single list.
+
+```bash
+ask -c 3 "Letter?" {a..z}
+ask -m -r 5 -c 2 "Letters?" {a..z}
+ask -C -r 4 "Month?" January February March April May June July
+```
 
 ## Results
 
@@ -46,6 +66,7 @@ Under `set -e`, use `if ask ...` or `ask ... || true`: any choice other than the
 ## Keys and mouse
 
 - `↑`/`↓`, `k`/`j`, `Home`/`End`, `PgUp`/`PgDn`: move
+- `←`/`→`, `h`/`l`: previous / next column (multi-column)
 - `1`-`9`: select directly (toggle in multi mode)
 - `Enter`: confirm; `Space`: toggle (multi) or confirm
 - `Esc`, `Ctrl-C`: cancel

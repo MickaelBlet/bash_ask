@@ -15,23 +15,23 @@ readonly GIF_FILE="docs/demo.gif"
 
 missing=0
 for tool in python3 agg; do
-    if ! command -v "$tool" >/dev/null 2>&1; then
-        echo "missing tool: $tool" >&2
+    if ! command -v "${tool}" >/dev/null 2>&1; then
+        echo "missing tool: ${tool}" >&2
         missing=1
     fi
 done
-if [[ $missing -ne 0 ]]; then
+if [[ ${missing} -ne 0 ]]; then
     echo "install agg with: cargo install agg" >&2
     exit 1
 fi
 
 mkdir -p docs
 
-python3 scripts/record_cast.py "$CAST_FILE" "$COLUMNS_COUNT" "$ROWS_COUNT"
+python3 scripts/record_cast.py "${CAST_FILE}" "${COLUMNS_COUNT}" "${ROWS_COUNT}"
 
 agg --theme monokai --font-size 16 --idle-time-limit 1.5 --last-frame-duration 4 \
-    "$CAST_FILE" "$GIF_FILE"
+    "${CAST_FILE}" "${GIF_FILE}"
 
-rm -f "$CAST_FILE"
+rm -f "${CAST_FILE}"
 
-echo "wrote $GIF_FILE"
+echo "wrote ${GIF_FILE}"

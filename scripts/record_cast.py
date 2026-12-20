@@ -20,6 +20,7 @@ COMMAND = "./examples/demo.sh"
 
 UP = "\x1b[A"
 DOWN = "\x1b[B"
+RIGHT = "\x1b[C"
 ENTER = "\r"
 SPACE = " "
 
@@ -36,6 +37,12 @@ KEYS = [
     # Month? -> scroll down to November
     *[(1.0 if i == 0 else 0.18, DOWN) for i in range(10)],
     (0.8, ENTER),
+    # Month (3 columns)? -> right, down -> June
+    (1.0, RIGHT), (0.5, DOWN), (0.8, ENTER),
+    # Month (compact)? -> right, right -> September
+    (1.0, RIGHT), (0.5, RIGHT), (0.8, ENTER),
+    # Months (4 rows max)? -> check January, then May
+    (1.0, SPACE), (0.5, RIGHT), (0.5, SPACE), (0.8, ENTER),
 ]
 
 

@@ -12,25 +12,36 @@ source "$(dirname "${BASH_SOURCE[0]}")/../ask.sh"
 if ask "Continue?"; then
     echo "-> yes"
 else
-    echo "-> no (code $?)"
+    echo "-> no (code ${?})"
 fi
 
 # Explicit choices with a default (status != 0 is not an error here).
 ask -d 2 "Pick a color:" Red Green Blue || true
-echo "-> index $ASK_INDEX, label '$ASK_REPLY'"
+echo "-> index ${ASK_INDEX}, label '${ASK_REPLY}'"
 
 # Capture the label via stdout.
 fruit=$(ask "Favorite fruit?" Apple Banana Cherry) || true
-echo "-> fruit: '$fruit'"
+echo "-> fruit: '${fruit}'"
 
 # Multi-select with pre-checked items.
 if ask -m -d Bash -d Zsh "Which shells do you use?" Bash Zsh Fish Dash Ksh; then
-    echo "-> ${#ASK_REPLIES[@]} selected: $ASK_REPLY"
+    echo "-> ${#ASK_REPLIES[@]} selected: ${ASK_REPLY}"
 else
     echo "-> cancelled"
 fi
 
 # Long list (scrolls when taller than the terminal).
-mapfile -t months < <(for m in {1..12}; do date -d "2026-$m-01" +%B; done)
+months=()
+for (( month = 1; month <= 12; month++ )); do
+    months+=("$(date -d "2026-${month}-01" +%B)")
+done
 ask "Month?" "${months[@]}" || true
-echo "-> $ASK_REPLY"
+echo "-> ${ASK_REPLY}"
+
+# Multi-column: 3 columns, compact 3 columns, or at most 4 rows per column.
+ask -c 3 "Month (3 columns)?" "${months[@]}" || true
+echo "-> ${ASK_REPLY}"
+ask -C -c 3 "Month (compact)?" "${months[@]}" || true
+echo "-> ${ASK_REPLY}"
+ask -m -r 4 "Months (4 rows max)?" "${months[@]}" || true
+echo "-> ${ASK_REPLY}"
